@@ -1,0 +1,206 @@
+<!-- 
+
+Welcome to GDB Online.
+GDB online is an online compiler and debugger tool for C, C++, Python, Java, PHP, Ruby, Perl,
+C#, OCaml, VB, Swift, Pascal, Fortran, Haskell, Objective-C, Assembly, HTML, CSS, JS, SQLite, Prolog.
+Code, Compile, Run and Debug online from anywhere in world.
+
+-->
+
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Missão Inteiros: Submarino CSS</title>
+    <style>
+        :root { --ocean: #001a33; --surface: #4facfe; --pos: #28a745; --neg: #dc3545; --spec: #9b59b6; --sub-color: #f1c40f; }
+        body { font-family: 'Segoe UI', sans-serif; background: #050a14; color: white; display: flex; flex-direction: column; align-items: center; margin: 0; padding: 10px; }
+        
+        /* Cenário de -30 a +30 */
+        #viewport { position: relative; width: 100%; max-width: 400px; height: 600px; background: linear-gradient(var(--surface), var(--ocean)); border: 4px solid #333; border-radius: 20px; overflow: hidden; }
+        
+        .scale { position: absolute; width: 100%; height: 1px; background: rgba(255,255,255,0.2); display: flex; align-items: center; }
+        .scale span { font-size: 11px; margin-left: 8px; font-weight: bold; background: rgba(0,0,0,0.3); padding: 2px; }
+        #zero-line { background: white; height: 3px; z-index: 5; box-shadow: 0 0 10px white; }
+
+        /* --- O NOVO SUBMARINO DESENHADO EM CSS --- */
+        #sub-container { 
+            position: absolute; 
+            left: 50%; 
+            bottom: 50%; 
+            transform: translate(-50%, 50%); 
+            transition: all 1s cubic-bezier(0.175, 0.885, 0.32, 1.275); 
+            z-index: 10; 
+            filter: drop-shadow(0 0 10px gold); 
+        }
+        
+        #sub-css {
+            position: relative;
+            width: 80px; 
+            height: 40px;
+            background: var(--sub-color);
+            border-radius: 50px; /* Corpo oval */
+            transition: transform 0.5s ease; /* Animação de rotação */
+            transform: rotate(0deg); /* Começa reto */
+        }
+
+        /* Periscópio */
+        #sub-css::before {
+            content: '';
+            position: absolute;
+            top: -15px;
+            left: 30px;
+            width: 10px;
+            height: 20px;
+            background: var(--sub-color);
+            border-radius: 5px 5px 0 0;
+        }
+        #sub-css::after {
+            content: '';
+            position: absolute;
+            top: -15px;
+            left: 35px;
+            width: 15px;
+            height: 7px;
+            background: #333; /* Lente do periscópio */
+            border-radius: 0 5px 5px 0;
+        }
+
+        /* Hélice */
+        .propeller {
+            position: absolute;
+            right: -10px;
+            top: 10px;
+            width: 10px;
+            height: 20px;
+            background: #c0392b;
+            border-radius: 5px;
+        }
+
+        /* Janelas (Escotilhas) */
+        .windows {
+            position: absolute;
+            top: 12px;
+            left: 15px;
+            width: 15px;
+            height: 15px;
+            background: #a5e3f9;
+            border-radius: 50%;
+            border: 2px solid #333;
+            box-shadow: 25px 0 #a5e3f9, 25px 0 0 2px #333;
+        }
+
+        /* Interface Otimizada */
+        #controls { width: 100%; max-width: 500px; background: #112240; padding: 20px; border-radius: 20px; margin-top: 15px; box-sizing: border-box; }
+        .display { font-size: 32px; margin-bottom: 20px; color: #64ffda; font-weight: bold; text-align: center; }
+        
+        .card-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        button { padding: 18px 10px; border: none; border-radius: 12px; color: white; font-weight: bold; cursor: pointer; font-size: 16px; box-shadow: 0 4px #222; }
+        button:active { transform: translateY(4px); box-shadow: none; }
+        
+        .btn-pos { background: var(--pos); }
+        .btn-neg { background: var(--neg); }
+        .btn-spec { background: var(--spec); }
+        
+        #feedback { height: 40px; margin-top: 15px; text-align: center; color: #aaa; font-style: italic; font-size: 14px; }
+    </style>
+</head>
+<body>
+
+    <h2 style="margin: 10px 0;">ELEVADOR ABISSAL: -30 A +30</h2>
+    
+    <div id="viewport">
+        <div id="zero-line" class="scale" style="bottom: 50%;"><span>0 (MAR)</span></div>
+        
+        <div id="sub-container">
+            <div id="sub-css">
+                <div class="windows"></div>
+                <div class="propeller"></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="controls">
+        <div class="display">Nível: <span id="pos-val">0</span>m</div>
+        
+        <div class="card-grid">
+            <button class="btn-pos" onclick="move(15)">ENERGIA +15</button>
+            <button class="btn-pos" onclick="move(5)">ENERGIA +5</button>
+            <button class="btn-neg" onclick="move(-10)">SUBMARINO -10</button>
+            <button class="btn-neg" onclick="move(-20)">SUBMARINO -20</button>
+            
+            <button class="btn-spec" onclick="special('oposto')">OPOSTO -(X)</button>
+            <button class="btn-spec" onclick="special('modulo')">MÓDULO |X|</button>
+            <button class="btn-spec" style="grid-column: span 2; background: #f39c12;" onclick="move(10, true)">RETIRAR GELO -(-10)</button>
+        </div>
+        <div id="feedback">Inicie a missão, Capitão!</div>
+    </div>
+
+    <script>
+        let currentPos = 0;
+        const subContainer = document.getElementById('sub-container');
+        const subCSS = document.getElementById('sub-css');
+        const display = document.getElementById('pos-val');
+        const feedback = document.getElementById('feedback');
+        const viewport = document.getElementById('viewport');
+
+        // Criar marcas da reta de 5 em 5
+        for(let i = -30; i <= 30; i += 5) {
+            if(i === 0) continue;
+            const mark = document.createElement('div');
+            mark.className = 'scale';
+            const posPercent = ((i + 30) / 60) * 100;
+            mark.style.bottom = posPercent + "%";
+            mark.innerHTML = `<span>${i > 0 ? '+' : ''}${i}m</span>`;
+            viewport.appendChild(mark);
+        }
+
+        function move(val, isIce = false) {
+            currentPos += val;
+            update(val > 0); // Passa se está subindo ou descendo
+            if(isIce) {
+                feedback.innerText = "Regra de Sinais: Subtrair Gelo (- -) = MAIS CALOR (+)";
+            } else {
+                feedback.innerText = `Deslocamento de ${val} unidades registrado.`;
+            }
+        }
+
+        function special(type) {
+            let oldPos = currentPos;
+            if(type === 'oposto') {
+                currentPos = -currentPos;
+                feedback.innerText = `Oposto aplicado: O simétrico de ${oldPos} é ${currentPos}.`;
+            } else {
+                currentPos = Math.abs(currentPos);
+                feedback.innerText = "Módulo aplicado: Distância absoluta até o zero.";
+            }
+            update(currentPos > oldPos); // Gira baseado na direção da mudança
+        }
+
+        function update(isGoingUp) {
+            // Limites do novo intervalo
+            if(currentPos > 30) currentPos = 30;
+            if(currentPos < -30) currentPos = -30;
+
+            display.innerText = currentPos;
+            display.style.color = currentPos < 0 ? "var(--neg)" : "#64ffda";
+            
+            // Cálculo visual para o novo intervalo de 60 unidades totais
+            let visualPos = ((currentPos + 30) / 60) * 100;
+            subContainer.style.bottom = visualPos + "%";
+            
+            // LÓGICA DE ROTAÇÃO: Rotacionar o CSS
+            if(isGoingUp) {
+                subCSS.style.transform = "rotate(-20deg)"; // Aponta para cima
+            } else {
+                subCSS.style.transform = "rotate(20deg)"; // Aponta para baixo
+            }
+            
+            // Alertas pedagógicos
+            if(currentPos === -30) feedback.innerText = "ALERTA: Profundidade Máxima atingida!";
+            if(currentPos === 0) feedback.innerText = "Você está exatamente no nível do mar (Zero).";
+        }
+    </script>
+</body>
+</html>
